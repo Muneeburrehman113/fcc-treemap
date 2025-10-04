@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treemap Diagram - FCC Project</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; background:#0f1724; color:#e6eef8; display:flex; justify-content:center; padding:20px; }
+  .container { max-width:1000px; width:100%; }
+  h1#title { text-align:center; color:#60a5fa; }
+  p#description { text-align:center; color:#cbd5e1; margin-bottom:20px; }
+  svg { width:100%; height:600px; background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02)); border-radius:8px; }
+  .tile { stroke:#222; stroke-width:1; }
+  #tooltip { position:absolute; background:#0b1220; padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 6px 18px rgba(2,6,23,0.6); pointer-events:none; display:none; white-space:nowrap; }
+  #legend { display:flex; justify-content:center; margin-top:15px; gap:10px; flex-wrap:wrap; }
+  .legend-item { width:40px; height:15px; stroke:#fff; stroke-width:0.5; }
+  .legend-label { color:#cbd5e1; font-size:12px; margin-right:10px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1 id="title">Video Game Sales Treemap</h1>
+  <p id="description">Top 100 Most Sold Video Games Grouped by Platform</p>
+  <svg id="chart"></svg>
+  <div id="legend"></div>
+  <div id="tooltip"></div>
+</div>
+<script>
+const DATA_URL = 'https://cdn.freecodecamp.org/testable-projects-fcc/data/tree_map/video-game-sales-data.json';
+
+const svg = d3.select('#chart')
+  .attr('viewBox','0 0 1000 600')
+  .attr('preserveAspectRatio','xMidYMid meet');
+
+const tooltip = d3.select('#tooltip');
+
+fetch(DATA_URL)
+  .then(r=>r.json())
+  .then(data=>{
+    const root = d3.hierarchy(data)
+      .sum(d=>d.value)
+      .sort((a,b)=>b.value - a.value);
+
+    d3.treemap().size([1000,600]).padding(1)(root);
+
+    const color = d3.scaleOrdinal(d3.schemeCategory10);
+
+    svg.selectAll('.tile')
+      .data(root.leaves())
+      .join('rect')
+      .attr('class','tile')
+      .attr('x',d=>d.x0)
+      .attr('y',d=>d.y0)
+      .attr('width',d=>d.x1-d.x0)
+      .attr('height',d=>d.y1-d.y0)
+      .attr('fill',d=>color(d.data.category))
+      .attr('data-name',d=>d.data.name)
+      .attr('data-category',d=>d.data.category)
+      .attr('data-value',d=>d.data.value)
+      .on('mouseover',(event,d)=>{
+        tooltip.style('display','block')
+               .attr('data-value',d.data.value)
+               .html(`Name: ${d.data.name}<br>Category: ${d.data.category}<br>Value: ${d.data.value}`)
+               .style('left',(event.pageX)+'px')
+               .style('top',(event.pageY-40)+'px');
+      })
+      .on('mouseout',()=>tooltip.style('display','none'));
+
+    // Legend
+    const legend = d3.select('#legend');
+    const categories = Array.from(new Set(root.leaves().map(d=>d.data.category)));
+    categories.forEach(c=>{
+      legend.append('div').attr('class','legend-label').html(c);
+      legend.append('div').attr('class','legend-item').style('background',color(c));
+    });
+  })
+  .catch(err=>console.error(err));
+</script>
+</body>
+</html>
